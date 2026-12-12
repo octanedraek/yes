@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: 67-ai
+    runtime: node
+    plan: free
+    buildCommand: npm install -g bun
+    startCommand: bun server.js
+    envVars:
+      - key: ADMIN_CODE
+        value: admin67

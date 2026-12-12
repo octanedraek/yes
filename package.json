@@ -1,0 +1,7 @@
+{
+  "name": "67-ai",
+  "private": true,
+  "scripts": {
+    "start": "bun server.js"
+  }
+}
