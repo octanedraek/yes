@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>67 AI</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #0f1013;
+        color: #ededf0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 20px;
+        border-bottom: 1px solid #21242a;
+      }
+      .mark {
+        width: 26px; height: 26px; border-radius: 8px;
+        background: linear-gradient(135deg, #6f8cff, #b06bff);
+      }
+      header b { font-size: 16px; font-weight: 650; }
+      header span { color: #7c818c; font-size: 13px; }
+      header .spacer { flex: 1; }
+      header button {
+        background: none; border: 1px solid #2b2f37; color: #b9bec8;
+        font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+      }
+      header button:hover { background: #1a1d23; }
+      .scroll { flex: 1; overflow-y: auto; }
+      .wrap { max-width: 740px; margin: 0 auto; padding: 24px 20px 8px; }
+      .hello h1 { font-size: 26px; margin: 18vh 0 6px; font-weight: 600; }
+      .hello p { color: #7c818c; margin: 0 0 22px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chips button {
+        background: #171a20; border: 1px solid #262a32; color: #c6cbd4;
+        font: inherit; font-size: 13px; padding: 8px 13px; border-radius: 999px; cursor: pointer;
+      }
+      .chips button:hover { background: #1e222a; }
+      .msg { display: flex; margin-bottom: 16px; }
+      .msg.me { justify-content: flex-end; }
+      .bubble {
+        max-width: 82%; padding: 11px 15px; border-radius: 14px;
+        overflow-wrap: anywhere;
+      }
+      .bubble p { margin: 0; white-space: pre-wrap; }
+      .msg.me .bubble { background: #2b3242; }
+      .msg.ai .bubble { background: transparent; padding-left: 0; }
+      .bubble a { color: #9db2ff; }
+      .bubble img { max-width: 100%; border-radius: 10px; display: block; margin: 4px 0; }
+      .bubble pre {
+        background: #16191f; border: 1px solid #262a32; border-radius: 10px;
+        padding: 12px 14px; overflow-x: auto; margin: 8px 0; font-size: 13px; line-height: 1.5;
+      }
+      .bubble code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        background: #1b1f26; padding: 1px 5px; border-radius: 5px; font-size: 13px;
+      }
+      .bubble pre code { background: none; padding: 0; }
+      .file { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+      .file a { color: #9db2ff; font-size: 14px; }
+      .thinking { display: flex; gap: 5px; align-items: center; color: #8b909b; font-size: 14px; }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: #8b909b; animation: blink 1.2s infinite; }
+      .dot:nth-child(2) { animation-delay: 0.2s; }
+      .dot:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+      footer { border-top: 1px solid #21242a; background: #0f1013; }
+      .composer { max-width: 740px; margin: 0 auto; padding: 12px 20px 6px; }
+      .notice {
+        display: none; max-width: 740px; margin: 0 auto 8px; padding: 10px 13px;
+        background: #2a2115; border: 1px solid #4a3a1c; color: #ffd79a;
+        border-radius: 10px; font-size: 13px;
+      }
+      .pending {
+        display: none; align-items: center; gap: 8px; margin-bottom: 8px;
+        background: #171a20; border: 1px solid #2a2e37; border-radius: 10px;
+        padding: 7px 11px; font-size: 13px; color: #b9bec8;
+      }
+      .pending button { background: none; border: 0; color: #ff8b8b; cursor: pointer; font-size: 15px; }
+      .box {
+        display: flex; align-items: flex-end; gap: 8px;
+        background: #171a20; border: 1px solid #2a2e37; border-radius: 14px; padding: 8px 8px 8px 10px;
+      }
+      textarea {
+        flex: 1; font: inherit; color: #ededf0; background: none; border: 0; outline: none;
+        resize: none; padding: 8px 0; max-height: 160px; min-height: 24px;
+      }
+      .clip {
+        border: 0; background: none; color: #8b909b; font-size: 17px; cursor: pointer;
+        width: 32px; height: 34px; border-radius: 9px; flex: none;
+      }
+      .clip:hover { background: #21252d; color: #c6cbd4; }
+      .clip:disabled { opacity: 0.4; cursor: default; }
+      .send {
+        border: 0; border-radius: 10px; width: 34px; height: 34px; cursor: pointer;
+        background: #6f8cff; color: #0b0d12; font-size: 16px; font-weight: 700; flex: none;
+      }
+      .send:disabled { background: #2b3040; color: #6c7280; cursor: default; }
+      .note { max-width: 740px; margin: 0 auto; padding: 0 20px 12px; color: #62676f; font-size: 12px; }
+      .status { color: #ff8b8b; font-size: 13px; min-height: 18px; }
+      .who { color: #b9bec8; font-size: 13px; }
+      .gate {
+        position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+        background: #0f1013; padding: 20px; z-index: 10;
+      }
+      .gate-box { width: 100%; max-width: 360px; }
+      .gate-box h1 { font-size: 22px; margin: 0 0 6px; font-weight: 600; }
+      .gate-box p { color: #7c818c; font-size: 13px; margin: 0 0 18px; }
+      .gate-box input {
+        width: 100%; font: inherit; padding: 12px 14px; border-radius: 11px;
+        border: 1px solid #2a2e37; background: #171a20; color: #ededf0; outline: none;
+      }
+      .gate-box button {
+        width: 100%; margin-top: 12px; font: inherit; font-weight: 600; cursor: pointer;
+        padding: 12px 14px; border: 0; border-radius: 11px; background: #6f8cff; color: #0b0d12;
+      }
+      .gate-box button:disabled { background: #2b3040; color: #6c7280; cursor: default; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="mark"></div>
+      <b>67 AI</b>
+      <span>free</span>
+      <span class="who" id="who"></span>
+      <div class="spacer"></div>
+      <button id="newchat" title="Start a new chat">New chat</button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="wrap" id="wrap">
+        <div class="hello" id="hello">
+          <h1>Ask anything.</h1>
+          <p>Type below. Answers come back in this window.</p>
+          <div class="chips">
+            <button>Write a short poem about the sea</button>
+            <button>Explain how a battery works</button>
+            <button>Plan a cheap weekend in Rome</button>
+            <button>Fix a slow laptop</button>
+          </div>
+        </div>
+        <div id="thread"></div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="composer">
+        <div class="notice" id="notice"></div>
+        <div class="pending" id="pending">
+          <span id="pendingName"></span>
+          <button id="pendingClear" title="Remove the file">×</button>
+        </div>
+        <div class="box">
+          <button class="clip" id="attach" title="Attach an image or a file">📎</button>
+          <textarea id="input" rows="1" placeholder="Message 67 AI"></textarea>
+          <button class="send" id="send" disabled>↑</button>
+        </div>
+        <div class="status" id="status"></div>
+        <input type="file" id="file" hidden />
+      </div>
+      <div class="note">
+        67 AI is a demo chat. A person on our team writes each answer. Answers can be wrong, so
+        check facts that matter.
+      </div>
+    </footer>
+
+    <div class="gate" id="gate">
+      <form class="gate-box" id="gateForm">
+        <h1>What is your name?</h1>
+        <p>It shows only in your chat. We keep it on this device.</p>
+        <input id="nameInput" maxlength="24" placeholder="Your name" autocomplete="nickname" />
+        <button type="submit" id="gateBtn" disabled>Start chat</button>
+      </form>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const KEY = "ai67_sid";
+      const NAME_KEY = "ai67_name";
+      const DEVICE_KEY = "ai67_device";
+      let sid = localStorage.getItem(KEY) || "";
+      let myName = localStorage.getItem(NAME_KEY) || "";
+      let deviceId = localStorage.getItem(DEVICE_KEY) || "";
+      if (!deviceId) {
+        deviceId = [...crypto.getRandomValues(new Uint8Array(12))]
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+        localStorage.setItem(DEVICE_KEY, deviceId);
+      }
+      let ws = null;
+      let tries = 0;
+      let waiting = false;
+      let pendingFile = null;
+      const state = { locked: false, maintenance: false };
+
+      /* ---------- small formatter: code blocks, links, images, bold ---------- */
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      }
+
+      function inlinePart(seg) {
+        let s = escapeHtml(seg);
+        const codes = [];
+        s = s.replace(/`([^`\n]+)`/g, (m, c) => {
+          codes.push(c);
+          return "\u0000" + (codes.length - 1) + "\u0000";
+        });
+        s = s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, alt, url) => {
+          return '<img src="' + url + '" alt="' + alt + '">';
+        });
+        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, url) => {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + t + "</a>";
+        });
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        s = s.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, (m, pre, url) => {
+          return pre + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>";
+        });
+        s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<code>" + codes[+i] + "</code>");
+        return s;
+      }
+
+      function rich(text) {
+        const parts = String(text).split(/```/);
+        let html = "";
+        parts.forEach((part, i) => {
+          if (i % 2 === 1) {
+            let lang = "";
+            let body = part;
+            const nl = part.indexOf("\n");
+            if (nl > -1 && /^[a-zA-Z0-9+#._-]{0,15}\s*$/.test(part.slice(0, nl))) {
+              lang = part.slice(0, nl).trim();
+              body = part.slice(nl + 1);
+            }
+            html +=
+              "<pre><code" +
+              (lang ? ' data-lang="' + escapeHtml(lang) + '"' : "") +
+              ">" +
+              escapeHtml(body.replace(/\n$/, "")) +
+              "</code></pre>";
+          } else {
+            html += inlinePart(part);
+          }
+        });
+        return html;
+      }
+
+      function fileSize(n) {
+        if (!n) return "";
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return Math.round(n / 1024) + " KB";
+        return (n / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function fileNode(file) {
+        if (!file) return null;
+        const box = document.createElement("div");
+        box.className = "file";
+        if (file.type && file.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = file.url;
+          img.alt = file.name;
+          box.append(img);
+          return box;
+        }
+        const a = document.createElement("a");
+        a.href = file.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "📎 " + file.name;
+        a.download = file.name;
+        const size = document.createElement("span");
+        size.className = "who";
+        size.textContent = fileSize(file.size);
+        box.append(a, size);
+        return box;
+      }
+
+      /* ---------- name gate ---------- */
+
+      function showGate() {
+        $("gate").style.display = "flex";
+        $("nameInput").focus();
+      }
+
+      function useName(name) {
+        myName = name.slice(0, 24);
+        localStorage.setItem(NAME_KEY, myName);
+        $("who").textContent = "· " + myName;
+        $("gate").style.display = "none";
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "name", name: myName }));
+        }
+        $("input").focus();
+      }
+
+      $("nameInput").addEventListener("input", () => {
+        $("gateBtn").disabled = !$("nameInput").value.trim();
+      });
+
+      $("gateForm").onsubmit = (e) => {
+        e.preventDefault();
+        const name = $("nameInput").value.trim();
+        if (!name) return;
+        useName(name);
+      };
+
+      /* ---------- thread ---------- */
+
+      function scrollDown() {
+        const s = $("scroll");
+        s.scrollTop = s.scrollHeight;
+      }
+
+      function hideHello() {
+        $("hello").style.display = "none";
+      }
+
+      function addMessageEl(m) {
+        hideHello();
+        const row = document.createElement("div");
+        row.className = "msg " + (m.from === "visitor" ? "me" : "ai");
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const f = fileNode(m.file);
+        if (f) b.append(f);
+        if (m.text) {
+          if (m.from === "admin") {
+            const div = document.createElement("div");
+            div.innerHTML = rich(m.text);
+            b.append(div);
+          } else {
+            const p = document.createElement("p");
+            p.textContent = m.text;
+            b.append(p);
+          }
+        }
+        row.append(b);
+        $("thread").append(row);
+        scrollDown();
+      }
+
+      function setThinking(on) {
+        waiting = on;
+        const old = document.getElementById("thinking");
+        if (old) old.remove();
+        if (!on) return;
+        hideHello();
+        const row = document.createElement("div");
+        row.className = "msg ai";
+        row.id = "thinking";
+        const box = document.createElement("div");
+        box.className = "thinking";
+        box.innerHTML = "<span>67 AI is thinking</span>";
+        for (let i = 0; i < 3; i++) {
+          const d = document.createElement("span");
+          d.className = "dot";
+          box.append(d);
+        }
+        row.append(box);
+        $("thread").append(row);
+        scrollDown();
+      }
+
+      function renderAll(messages) {
+        $("thread").innerHTML = "";
+        if (!messages.length) {
+          $("hello").style.display = "";
+          return;
+        }
+        hideHello();
+        for (const m of messages) addMessageEl(m);
+      }
+
+      /* ---------- locked / maintenance ---------- */
+
+      function paintState() {
+        const n = $("notice");
+        const off = state.locked || state.maintenance;
+        if (state.locked) {
+          n.textContent = "This chat is locked. You can read it, but you cannot send messages.";
+          n.style.display = "block";
+        } else if (state.maintenance) {
+          n.textContent =
+            "67 AI is locked for maintenance right now. You can read your chat, but you cannot send messages. Try again later.";
+          n.style.display = "block";
+        } else {
+          n.style.display = "none";
+        }
+        $("input").disabled = off;
+        $("attach").disabled = off;
+        if (off) $("status").textContent = "";
+        updateSend();
+      }
+
+      function updateSend() {
+        const off = state.locked || state.maintenance;
+        $("send").disabled =
+          off || (!$("input").value.trim() && !pendingFile);
+      }
+
+      /* ---------- file picker ---------- */
+
+      function paintPending() {
+        const box = $("pending");
+        if (!pendingFile) {
+          box.style.display = "none";
+          $("pendingName").textContent = "";
+        } else {
+          box.style.display = "flex";
+          $("pendingName").textContent = "📎 " + pendingFile.name + " · " + fileSize(pendingFile.size);
+        }
+        updateSend();
+      }
+
+      $("attach").onclick = () => $("file").click();
+      $("pendingClear").onclick = () => {
+        pendingFile = null;
+        $("file").value = "";
+        paintPending();
+      };
+
+      $("file").onchange = async () => {
+        const file = $("file").files[0];
+        if (!file) return;
+        $("status").textContent = "Uploading…";
+        try {
+          const res = await fetch(
+            "/api/upload?sid=" + encodeURIComponent(sid) + "&device=" + encodeURIComponent(deviceId),
+            {
+              method: "POST",
+              headers: { "x-file-name": file.name, "x-file-type": file.type || "" },
+              body: file,
+            },
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            $("status").textContent = data.error || "That file did not upload.";
+            return;
+          }
+          pendingFile = data;
+          $("status").textContent = "";
+          paintPending();
+        } catch {
+          $("status").textContent = "No connection. The file did not upload.";
+        }
+      };
+
+      /* ---------- connection ---------- */
+
+      function connect() {
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(
+          proto +
+            "//" +
+            location.host +
+            "/ws?role=visitor&device=" +
+            encodeURIComponent(deviceId) +
+            (sid ? "&sid=" + sid : ""),
+        );
+        ws.onopen = () => {
+          tries = 0;
+          $("status").textContent = "";
+          if (myName) ws.send(JSON.stringify({ type: "name", name: myName }));
+          setThinking(waiting);
+        };
+        ws.onmessage = (e) => {
+          const data = JSON.parse(e.data);
+          if (data.type === "welcome") {
+            sid = data.sid;
+            localStorage.setItem(KEY, sid);
+            state.locked = !!data.locked;
+            state.maintenance = !!data.maintenance;
+            paintState();
+            renderAll(data.messages);
+            const last = data.messages[data.messages.length - 1];
+            setThinking(!!last && last.from === "visitor" && !state.locked && !state.maintenance);
+          }
+          if (data.type === "state") {
+            state.locked = !!data.locked;
+            state.maintenance = !!data.maintenance;
+            paintState();
+            if (state.locked || state.maintenance) setThinking(false);
+          }
+          if (data.type === "deleted") {
+            localStorage.removeItem(KEY);
+            sid = "";
+            $("thread").innerHTML = "";
+            $("hello").style.display = "";
+            setThinking(false);
+          }
+          if (data.type === "message") {
+            setThinking(false);
+            addMessageEl(data.message);
+            if (data.message.from === "visitor" && !state.locked && !state.maintenance) {
+              setThinking(true);
+            }
+          }
+        };
+        ws.onclose = () => {
+          $("status").textContent = "Reconnecting…";
+          const wait = Math.min(8000, 500 * 2 ** tries++);
+          setTimeout(connect, wait);
+        };
+      }
+
+      function sendText(text) {
+        if (state.locked || state.maintenance) return;
+        if (!text && !pendingFile) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        const payload = { type: "send", text };
+        if (pendingFile) payload.file = pendingFile;
+        ws.send(JSON.stringify(payload));
+        $("input").value = "";
+        $("input").style.height = "auto";
+        pendingFile = null;
+        $("file").value = "";
+        paintPending();
+      }
+
+      $("input").addEventListener("input", () => {
+        const box = $("input");
+        box.style.height = "auto";
+        box.style.height = Math.min(160, box.scrollHeight) + "px";
+        updateSend();
+      });
+
+      $("input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendText($("input").value.trim());
+        }
+      });
+
+      $("send").onclick = () => sendText($("input").value.trim());
+
+      document.querySelectorAll(".chips button").forEach((b) => {
+        b.onclick = () => {
+          $("input").value = b.textContent;
+          $("input").dispatchEvent(new Event("input"));
+          $("input").focus();
+        };
+      });
+
+      $("newchat").onclick = () => {
+        localStorage.removeItem(KEY);
+        sid = "";
+        $("thread").innerHTML = "";
+        $("hello").style.display = "";
+        waiting = false;
+        if (ws) ws.close();
+        connect();
+      };
+
+      if (myName) $("who").textContent = "· " + myName;
+      else showGate();
+
+      paintState();
+      connect();
+    </script>
+  </body>
+</html>

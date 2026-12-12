@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>67 AI admin</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #101114;
+        color: #e8e8ea;
+        height: 100dvh;
+      }
+      .login {
+        max-width: 320px;
+        margin: 15vh auto;
+        padding: 28px;
+        background: #191b20;
+        border: 1px solid #2a2d34;
+        border-radius: 14px;
+      }
+      .login h1 { margin: 0 0 4px; font-size: 20px; }
+      .login p { margin: 0 0 18px; color: #8d919b; font-size: 13px; }
+      input, textarea, button { font: inherit; }
+      input {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 9px;
+        border: 1px solid #2f333b;
+        background: #101114;
+        color: #e8e8ea;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 9px;
+        background: #6f8cff;
+        color: #0b0d12;
+        font-weight: 600;
+        padding: 10px 16px;
+      }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .login button { width: 100%; margin-top: 12px; }
+      .err { color: #ff8b8b; font-size: 13px; min-height: 18px; margin-top: 8px; }
+      .app { display: none; height: 100dvh; grid-template-columns: 300px 1fr; }
+      .app.on { display: grid; }
+      aside { border-right: 1px solid #23262d; display: flex; flex-direction: column; min-height: 0; }
+      .side-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px 16px; border-bottom: 1px solid #23262d;
+      }
+      .side-head b { font-size: 14px; }
+      .badge { background: #3a2a12; color: #ffc46b; font-size: 11px; padding: 2px 7px; border-radius: 20px; }
+      .side-tools { padding: 10px 16px; border-bottom: 1px solid #23262d; }
+      .side-tools button {
+        width: 100%; font-size: 13px; padding: 8px 10px;
+        background: #20242c; color: #d6dae2;
+      }
+      .side-tools button.on { background: #4a2a2a; color: #ffb4b4; }
+      .side-tools p { margin: 8px 0 0; font-size: 11px; color: #6d727d; }
+      .list { overflow-y: auto; flex: 1; }
+      .item { width: 100%; text-align: left; background: none; color: inherit; border-radius: 0;
+        border-bottom: 1px solid #1c1f25; padding: 11px 16px; font-weight: 400; }
+      .item:hover { background: #17191e; }
+      .item.active { background: #1d2130; }
+      .item .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #aab0bc; }
+      .item .prev { font-size: 13px; color: #767b86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+      .empty { padding: 20px 16px; color: #6d727d; font-size: 13px; }
+      main { display: flex; flex-direction: column; min-height: 0; }
+      .bar { padding: 12px 18px; border-bottom: 1px solid #23262d; }
+      .bar .who { font-size: 14px; color: #dfe3ea; font-weight: 600; }
+      .bar .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .chip {
+        font-size: 11px; background: #1b1e24; border: 1px solid #2a2e36; color: #98a0ad;
+        padding: 2px 7px; border-radius: 6px; max-width: 320px; overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap;
+      }
+      .chip.warn { background: #4a2a2a; border-color: #6b3a3a; color: #ffb4b4; }
+      .bar .acts { display: flex; gap: 8px; margin-top: 9px; }
+      .bar .acts button { font-size: 12px; padding: 6px 11px; background: #20242c; color: #d6dae2; }
+      .bar .acts button.danger { background: #4a2a2a; color: #ffb4b4; }
+      .hint { font-size: 11px; color: #6d727d; margin-top: 6px; }
+      .thread { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+      .row { display: flex; }
+      .row.me { justify-content: flex-end; }
+      .bubble { max-width: 72%; padding: 10px 13px; border-radius: 12px; word-wrap: break-word; }
+      .row.them .bubble { background: #1d2027; border: 1px solid #272b33; white-space: pre-wrap; }
+      .row.me .bubble { background: #6f8cff; color: #0b0d12; }
+      .row.me .bubble a { color: #1d2b6b; }
+      .bubble p { margin: 0; white-space: pre-wrap; }
+      .bubble img { max-width: 100%; border-radius: 9px; display: block; margin: 4px 0; }
+      .bubble pre {
+        background: #0d0f13; color: #e8e8ea; border-radius: 9px; padding: 10px 12px;
+        overflow-x: auto; margin: 7px 0; font-size: 13px; line-height: 1.5;
+      }
+      .bubble code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        background: rgba(0, 0, 0, 0.25); padding: 1px 5px; border-radius: 5px; font-size: 13px;
+      }
+      .bubble pre code { background: none; padding: 0; }
+      .file { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+      .composer { border-top: 1px solid #23262d; padding: 12px; }
+      .pending {
+        display: none; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px;
+        background: #1b1e24; border: 1px solid #2a2e36; border-radius: 9px; padding: 6px 10px; color: #b9bec8;
+      }
+      .pending button { background: none; color: #ff8b8b; padding: 0 4px; font-size: 14px; }
+      .composer .row2 { display: flex; gap: 10px; align-items: flex-end; }
+      textarea {
+        flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 11px 13px;
+        border-radius: 10px; border: 1px solid #2f333b; background: #101114; color: #e8e8ea;
+      }
+      .clip { background: #20242c; color: #d6dae2; padding: 11px 13px; font-size: 15px; }
+      .tips { font-size: 11px; color: #6d727d; margin-top: 7px; }
+      @media (max-width: 700px) {
+        .app.on { grid-template-columns: 1fr; grid-template-rows: minmax(120px, 34%) 1fr; }
+        aside { border-right: 0; border-bottom: 1px solid #23262d; }
+      }
+    </style>
+  </head>
+  <body>
+    <form class="login" id="login">
+      <h1>67 AI admin</h1>
+      <p>Type your code to open the chats.</p>
+      <input id="code" type="password" autocomplete="current-password" placeholder="Code" autofocus />
+      <button type="submit">Open</button>
+      <div class="err" id="err"></div>
+    </form>
+
+    <div class="app" id="app">
+      <aside>
+        <div class="side-head">
+          <b>Recent chats</b>
+          <span class="badge" id="waiting">0 waiting</span>
+        </div>
+        <div class="side-tools">
+          <button id="maint">Lock the site (maintenance)</button>
+          <p id="maintHint">Visitors can read their chat, but cannot send.</p>
+        </div>
+        <div class="list" id="list"><div class="empty">No chats yet.</div></div>
+      </aside>
+      <main>
+        <div class="bar">
+          <div class="who" id="barName">Pick a chat from the list.</div>
+          <div class="meta" id="barMeta"></div>
+          <div class="acts" id="barActs"></div>
+        </div>
+        <div class="thread" id="thread"></div>
+        <div class="composer">
+          <div class="pending" id="pending">
+            <span id="pendingName"></span>
+            <button id="pendingClear" title="Remove the file">×</button>
+          </div>
+          <div class="row2">
+            <button class="clip" id="attach" title="Attach an image or a file">📎</button>
+            <input type="file" id="file" hidden />
+            <textarea id="reply" placeholder="Type your reply. Enter sends, Shift+Enter makes a new line." disabled></textarea>
+            <button id="send" disabled>Send</button>
+          </div>
+          <div class="tips">
+            Code block: ``` then your code then ```. Link: [text](https://…). Image: ![alt](https://…).
+            Bold: **text**. Inline code: `code`.
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const KEY = "ai67_admin_token";
+      let token = localStorage.getItem(KEY) || "";
+      let ws = null;
+      let sessions = [];
+      let current = null;
+      let stopped = false;
+      let maintenance = false;
+      let pendingFile = null;
+
+      /* ---------- formatter: code blocks, links, images, bold ---------- */
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) =>
+          ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      }
+
+      function inlinePart(seg) {
+        let s = escapeHtml(seg);
+        const codes = [];
+        s = s.replace(/`([^`\n]+)`/g, (m, c) => {
+          codes.push(c);
+          return "\u0000" + (codes.length - 1) + "\u0000";
+        });
+        s = s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, alt, url) => {
+          return '<img src="' + url + '" alt="' + alt + '">';
+        });
+        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, t, url) => {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + t + "</a>";
+        });
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+        s = s.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, (m, pre, url) => {
+          return pre + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + "</a>";
+        });
+        s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<code>" + codes[+i] + "</code>");
+        return s;
+      }
+
+      function rich(text) {
+        const parts = String(text).split(/```/);
+        let html = "";
+        parts.forEach((part, i) => {
+          if (i % 2 === 1) {
+            let lang = "";
+            let body = part;
+            const nl = part.indexOf("\n");
+            if (nl > -1 && /^[a-zA-Z0-9+#._-]{0,15}\s*$/.test(part.slice(0, nl))) {
+              lang = part.slice(0, nl).trim();
+              body = part.slice(nl + 1);
+            }
+            html +=
+              "<pre><code" +
+              (lang ? ' data-lang="' + escapeHtml(lang) + '"' : "") +
+              ">" +
+              escapeHtml(body.replace(/\n$/, "")) +
+              "</code></pre>";
+          } else {
+            html += inlinePart(part);
+          }
+        });
+        return html;
+      }
+
+      function fileSize(n) {
+        if (!n) return "";
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return Math.round(n / 1024) + " KB";
+        return (n / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function fileNode(file) {
+        if (!file) return null;
+        const box = document.createElement("div");
+        box.className = "file";
+        if (file.type && file.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = file.url;
+          img.alt = file.name;
+          box.append(img);
+          return box;
+        }
+        const a = document.createElement("a");
+        a.href = file.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "📎 " + file.name;
+        a.download = file.name;
+        const size = document.createElement("span");
+        size.textContent = fileSize(file.size);
+        box.append(a, size);
+        return box;
+      }
+
+      /* ---------- helpers ---------- */
+
+      function timeAgo(ms) {
+        const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+        if (s < 60) return s + "s";
+        if (s < 3600) return Math.round(s / 60) + "m";
+        if (s < 86400) return Math.round(s / 3600) + "h";
+        return Math.round(s / 86400) + "d";
+      }
+
+      function preview(s) {
+        const last = s.messages[s.messages.length - 1];
+        if (!last) return "Empty chat";
+        const body = last.text || (last.file ? "📎 " + last.file.name : "");
+        return (last.from === "admin" ? "You: " : "") + body.slice(0, 60);
+      }
+
+      function shortAgent(agent) {
+        if (!agent) return "unknown browser";
+        const b = /Firefox\/[\d.]+/.exec(agent)?.[0];
+        if (b) return "Firefox";
+        const c = /(Chrome|Edg|OPR)\/[\d.]+/.exec(agent);
+        if (c) return c[1] === "Edg" ? "Edge" : c[1] === "OPR" ? "Opera" : "Chrome";
+        if (/Safari\//.test(agent)) return "Safari";
+        return agent.slice(0, 40);
+      }
+
+      function osOf(agent) {
+        if (/Windows/.test(agent)) return "Windows";
+        if (/Android/.test(agent)) return "Android";
+        if (/iPhone|iPad|iOS/.test(agent)) return "iOS";
+        if (/Mac OS X/.test(agent)) return "macOS";
+        if (/Linux/.test(agent)) return "Linux";
+        return "";
+      }
+
+      /* ---------- list ---------- */
+
+      function renderList() {
+        const list = $("list");
+        const waiting = sessions.filter((s) => s.waiting).length;
+        $("waiting").textContent = waiting + " waiting";
+        $("maint").textContent = maintenance ? "Site is locked — unlock" : "Lock the site (maintenance)";
+        $("maint").classList.toggle("on", maintenance);
+        list.innerHTML = "";
+        if (!sessions.length) {
+          list.innerHTML = '<div class="empty">No chats yet. They show up here the moment a visitor writes.</div>';
+          return;
+        }
+        for (const s of sessions) {
+          const b = document.createElement("button");
+          b.className = "item" + (s.id === current ? " active" : "");
+          const top = document.createElement("div");
+          top.className = "top";
+          const name = document.createElement("span");
+          const who = s.name ? s.name : "Visitor " + s.id.slice(0, 5);
+          name.textContent = who + (s.waiting ? " ●" : "") + (s.locked ? " 🔒" : "");
+          name.style.color = s.locked ? "#ff9c9c" : s.waiting ? "#ffc46b" : "";
+          const t = document.createElement("span");
+          t.textContent = timeAgo(s.updated);
+          const p = document.createElement("div");
+          p.className = "prev";
+          p.textContent = preview(s);
+          top.append(name, t);
+          b.append(top, p);
+          b.onclick = () => {
+            current = s.id;
+            renderList();
+            renderThread();
+          };
+          list.append(b);
+        }
+      }
+
+      /* ---------- thread and info ---------- */
+
+      function chip(text, warn) {
+        const c = document.createElement("span");
+        c.className = "chip" + (warn ? " warn" : "");
+        c.textContent = text;
+        c.title = text;
+        return c;
+      }
+
+      function renderThread() {
+        const s = sessions.find((x) => x.id === current);
+        const thread = $("thread");
+        thread.innerHTML = "";
+        $("barMeta").innerHTML = "";
+        $("barActs").innerHTML = "";
+
+        if (!s) {
+          $("barName").textContent = "Pick a chat from the list.";
+          $("reply").disabled = true;
+          $("send").disabled = true;
+          return;
+        }
+
+        const who = s.name ? s.name + " (" + s.id + ")" : "Visitor " + s.id;
+        $("barName").textContent = who;
+
+        $("barMeta").append(chip("IP " + (s.ip || "unknown")), chip("Device " + (s.deviceId || "?")));
+        $("barMeta").append(chip(shortAgent(s.agent) + (osOf(s.agent) ? " / " + osOf(s.agent) : "")));
+        if (s.lang) $("barMeta").append(chip(s.lang));
+        $("barMeta").append(chip("Messages " + s.messages.length));
+        $("barMeta").append(chip(s.locked ? "LOCKED" : "open", s.locked));
+
+        const lockBtn = document.createElement("button");
+        lockBtn.textContent = s.locked ? "Unlock this visitor" : "Lock this visitor";
+        lockBtn.className = s.locked ? "" : "danger";
+        lockBtn.onclick = () => action(s.locked ? "unlock" : "lock", s.id);
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Delete chat";
+        delBtn.className = "danger";
+        delBtn.onclick = () => {
+          if (confirm("Delete this chat for good?")) action("delete", s.id);
+        };
+        $("barActs").append(lockBtn, delBtn);
+
+        for (const m of s.messages) {
+          const row = document.createElement("div");
+          row.className = "row " + (m.from === "admin" ? "me" : "them");
+          const b = document.createElement("div");
+          b.className = "bubble";
+          const f = fileNode(m.file);
+          if (f) b.append(f);
+          if (m.text) {
+            if (m.from === "admin") {
+              const div = document.createElement("div");
+              div.innerHTML = rich(m.text);
+              b.append(div);
+            } else {
+              const p = document.createElement("p");
+              p.textContent = m.text;
+              b.append(p);
+            }
+          }
+          row.append(b);
+          thread.append(row);
+        }
+        thread.scrollTop = thread.scrollHeight;
+        $("reply").disabled = false;
+        $("send").disabled = false;
+      }
+
+      /* ---------- actions ---------- */
+
+      function action(name, sid, on) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({ type: "action", action: name, sid, on }));
+      }
+
+      $("maint").onclick = () => action("maintenance", "", !maintenance);
+
+      /* ---------- upload ---------- */
+
+      function paintPending() {
+        const box = $("pending");
+        if (!pendingFile) {
+          box.style.display = "none";
+          $("pendingName").textContent = "";
+        } else {
+          box.style.display = "flex";
+          $("pendingName").textContent = "📎 " + pendingFile.name + " · " + fileSize(pendingFile.size);
+        }
+      }
+
+      $("attach").onclick = () => $("file").click();
+      $("pendingClear").onclick = () => {
+        pendingFile = null;
+        $("file").value = "";
+        paintPending();
+      };
+
+      $("file").onchange = async () => {
+        const file = $("file").files[0];
+        if (!file) return;
+        const res = await fetch(
+          "/api/upload?role=admin&token=" + encodeURIComponent(token),
+          {
+            method: "POST",
+            headers: { "x-file-name": file.name, "x-file-type": file.type || "" },
+            body: file,
+          },
+        ).catch(() => null);
+        if (!res || !res.ok) {
+          alert("That file did not upload.");
+          return;
+        }
+        pendingFile = await res.json();
+        paintPending();
+      };
+
+      /* ---------- connection ---------- */
+
+      function logout(message) {
+        stopped = true;
+        token = "";
+        localStorage.removeItem(KEY);
+        if (ws) {
+          ws.onclose = null;
+          ws.onmessage = null;
+          ws.close();
+          ws = null;
+        }
+        sessions = [];
+        current = null;
+        $("app").classList.remove("on");
+        $("login").style.display = "";
+        $("err").textContent = message || "";
+      }
+
+      function connect() {
+        if (!token || stopped) return;
+        const proto = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(proto + "//" + location.host + "/ws?role=admin&token=" + encodeURIComponent(token));
+        const guard = setTimeout(() => logout("Could not open the chats. Type the code again."), 4000);
+        ws.onmessage = (e) => {
+          clearTimeout(guard);
+          const data = JSON.parse(e.data);
+          if (data.type !== "sessions") return;
+          sessions = data.sessions;
+          maintenance = !!(data.meta && data.meta.maintenance);
+          renderList();
+          renderThread();
+        };
+        ws.onclose = () => {
+          if (!stopped) setTimeout(connect, 1500);
+        };
+      }
+
+      function send() {
+        const box = $("reply");
+        const text = box.value.trim();
+        if (!text && !pendingFile) return;
+        if (!current || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const payload = { type: "reply", sid: current, text };
+        if (pendingFile) payload.file = pendingFile;
+        ws.send(JSON.stringify(payload));
+        box.value = "";
+        box.style.height = "auto";
+        pendingFile = null;
+        $("file").value = "";
+        paintPending();
+      }
+
+      $("login").onsubmit = async (e) => {
+        e.preventDefault();
+        $("err").textContent = "";
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: $("code").value }),
+        });
+        if (!res.ok) {
+          $("err").textContent = "Wrong code. Try again.";
+          return;
+        }
+        const data = await res.json();
+        token = data.token;
+        localStorage.setItem(KEY, token);
+        stopped = false;
+        start();
+      };
+
+      $("send").onclick = send;
+      $("reply").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          send();
+        }
+      });
+      $("reply").addEventListener("input", () => {
+        const box = $("reply");
+        box.style.height = "auto";
+        box.style.height = Math.min(160, box.scrollHeight) + "px";
+      });
+
+      function start() {
+        $("login").style.display = "none";
+        $("app").classList.add("on");
+        connect();
+      }
+
+      if (token) start();
+      setInterval(renderList, 20000);
+    </script>
+  </body>
+</html>
